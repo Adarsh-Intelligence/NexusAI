@@ -28,32 +28,47 @@ Core infrastructure (configuration, structured JSON logging, centralized excepti
 ```text
 backend/
 ├── app/
-│   ├── main.py                  # Application factory & lifespan management
+│   ├── main.py                      # Application factory & lifespan management
 │   ├── core/
-│   │   ├── config.py            # Pydantic Settings configuration
-│   │   ├── logging.py           # Structured JSON logger & contextvar request ID
-│   │   ├── exceptions.py        # Centralized exception handlers & ErrorResponse
-│   │   └── security.py          # Request ID validation & credential redaction
+│   │   ├── config.py                # Pydantic Settings (app, DB, AI providers, JWT)
+│   │   ├── logging.py               # Structured JSON logger, contextvar request ID & redaction
+│   │   ├── exceptions.py            # Centralized exception handlers & ErrorResponse
+│   │   ├── rate_limit.py            # Sliding-window rate limiter for auth endpoints
+│   │   └── security.py              # Request ID, Argon2id hashing & JWT utilities
 │   ├── db/
-│   │   ├── base.py              # SQLAlchemy DeclarativeBase & naming conventions
-│   │   ├── engine.py            # Engine creation & connectivity check
-│   │   └── session.py           # Session factory & get_db dependency
+│   │   ├── base.py                  # SQLAlchemy DeclarativeBase & naming conventions
+│   │   ├── engine.py                # Engine creation & connectivity check
+│   │   └── session.py               # Session factory & get_db dependency
 │   ├── api/v1/
-│   │   ├── router.py            # API v1 router
-│   │   ├── dependencies.py      # Shared API dependencies
-│   │   └── endpoints/health.py  # /health and /ready endpoints
+│   │   ├── router.py                # API v1 router
+│   │   ├── dependencies.py          # Shared API, auth, rate-limit & RBAC dependencies
+│   │   └── endpoints/
+│   │       ├── auth.py              # /auth/* registration, login, refresh, logout, reset
+│   │       ├── health.py            # /health and /ready endpoints
+│   │       └── users.py             # /users/* profile, password, account & admin routes
 │   ├── middleware/
-│   │   └── request_context.py   # Request ID & structured request logging middleware
-│   ├── models/                  # Reserved for future ORM models
-│   ├── schemas/                 # Reserved for future Pydantic schemas
-│   ├── repositories/            # Reserved for future data access repositories
-│   ├── services/                # Reserved for future business services
-│   └── utils/                   # Shared utilities
-├── alembic/                     # Alembic migration scripts and env.py
+│   │   └── request_context.py       # Request ID & structured request logging middleware
+│   ├── models/
+│   │   ├── auth.py                  # UserSession, RefreshToken, PasswordResetToken
+│   │   └── user.py                  # User & UserRole
+│   ├── schemas/
+│   │   ├── auth.py                  # Auth, token & session Pydantic schemas
+│   │   └── user.py                  # User profile & account Pydantic schemas
+│   ├── repositories/
+│   │   ├── auth_repository.py       # Session, refresh token & reset token persistence
+│   │   └── user_repository.py       # User persistence & lockout tracking
+│   ├── services/
+│   │   ├── auth_service.py          # Auth, token rotation, reuse detection & reset logic
+│   │   └── user_service.py          # Profile, password change & account lifecycle logic
+│   └── utils/                       # Shared utilities
+├── alembic/
+│   ├── env.py
+│   ├── script.py.mako
+│   └── versions/                    # Database migration scripts
 ├── tests/
-│   ├── conftest.py              # Isolated test fixtures
-│   ├── unit/                    # Unit tests
-│   └── integration/             # Integration tests
+│   ├── conftest.py                  # Isolated test fixtures
+│   ├── unit/                        # Unit tests (config, security, logging, exceptions)
+│   └── integration/                 # Integration tests (API, auth/users, database)
 ├── alembic.ini
 ├── pyproject.toml
 ├── requirements.txt
@@ -100,6 +115,14 @@ Required variables:
 | `DATABASE_URL` | PostgreSQL SQLAlchemy URI (`postgresql+psycopg://...`) | `postgresql+psycopg://postgres:postgres@localhost:5432/nexusai` |
 | `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL` | `INFO` |
 | `CORS_ORIGINS` | Allowed origins (JSON array or comma-separated) | `["http://localhost:3000","http://localhost:5173"]` |
+
+### AI Provider & Task Routing Configuration
+
+`app/core/config.py` provides centralized `SecretStr`-backed configuration for four AI providers (**Google Gemini**, **OpenAI**, **Groq**, **Hugging Face**), 12 task-specific routing assignments (`*_PROVIDER` with optional `*_MODEL` overrides), and future infrastructure placeholders (`REDIS_URL`, `QDRANT_*`, `NEO4J_*`, `S3_*`).
+
+- Provider API keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `HF_TOKEN`) are optional at startup unless the provider is used.
+- Supported provider names: `gemini`, `openai`, `groq`, `huggingface`.
+- See [.env.example](.env.example) for the full list of variables and defaults.
 
 Never commit `.env` or hardcode secrets.
 
@@ -155,6 +178,18 @@ Verifies that the application and PostgreSQL database connection are ready.
     "database": "unavailable"
   }
   ```
+
+### Phase 2: Authentication & User Management (`/api/v1/auth`, `/api/v1/users`)
+
+- `POST /api/v1/auth/register` — Register a new user account (Argon2id hashing)
+- `POST /api/v1/auth/login` — Authenticate by email or username, create session, issue JWT access & refresh tokens
+- `POST /api/v1/auth/refresh` — Rotate refresh token with reuse detection
+- `POST /api/v1/auth/logout` — Revoke current session
+- `POST /api/v1/auth/logout-all` — Revoke all active sessions
+- `GET /api/v1/auth/sessions` / `DELETE /api/v1/auth/sessions/{session_id}` — List or revoke owned sessions
+- `POST /api/v1/auth/password-reset/request` / `confirm` — Single-use password recovery
+- `GET /api/v1/users/me`, `PATCH /api/v1/users/me`, `POST /api/v1/users/me/change-password`, `POST /api/v1/users/me/deactivate`, `DELETE /api/v1/users/me`
+- `GET /api/v1/users` — Admin-only paginated user list (RBAC)
 
 ## Migration Commands (Alembic)
 

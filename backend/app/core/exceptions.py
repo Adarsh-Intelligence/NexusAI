@@ -58,6 +58,72 @@ class DatabaseUnavailableError(AppException):
         )
 
 
+class BadRequestError(AppException):
+    """Raised when a client request violates business validation rules."""
+
+    def __init__(self, message: str = "Invalid request.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="BAD_REQUEST",
+        )
+
+
+class AuthenticationError(AppException):
+    """Raised when authentication credentials or tokens are invalid."""
+
+    def __init__(self, message: str = "Authentication failed.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="UNAUTHORIZED",
+        )
+
+
+class AuthorizationError(AppException):
+    """Raised when an authenticated user lacks permission for an action."""
+
+    def __init__(self, message: str = "You do not have permission to perform this action.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="FORBIDDEN",
+        )
+
+
+class NotFoundError(AppException):
+    """Raised when a requested resource does not exist."""
+
+    def __init__(self, message: str = "Resource not found.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="NOT_FOUND",
+        )
+
+
+class ConflictError(AppException):
+    """Raised when a resource conflicts with an existing record."""
+
+    def __init__(self, message: str = "Resource already exists.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_409_CONFLICT,
+            code="CONFLICT",
+        )
+
+
+class RateLimitExceededError(AppException):
+    """Raised when a client exceeds the configured request rate limit."""
+
+    def __init__(self, message: str = "Too many requests. Please try again later.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="TOO_MANY_REQUESTS",
+        )
+
+
 def _resolve_request_id(request: Request) -> str | None:
     """Read request_id from request state or logging context."""
     state_id = getattr(request.state, "request_id", None)

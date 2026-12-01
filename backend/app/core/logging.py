@@ -4,14 +4,26 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.security import redact_sensitive_text
-
 _request_id_ctx: ContextVar[str | None] = ContextVar("request_id", default=None)
+
+_SENSITIVE_QUERY_OR_KV_PATTERN = re.compile(
+    r"(?i)\b(password|passwd|pwd|secret|api[_-]?key|token|access[_-]?token|authorization)\s*([=:])\s*([^\s,;'\"]+)"
+)
+_BEARER_PATTERN = re.compile(r"(?i)\b(Bearer)\s+[A-Za-z0-9._~+/=-]+")
+
+
+def redact_sensitive_text(text: str) -> str:
+    """Redact common credential patterns from log messages."""
+    sanitized = _BEARER_PATTERN.sub(r"\1 [REDACTED]", text)
+    sanitized = _SENSITIVE_QUERY_OR_KV_PATTERN.sub(r"\1\2[REDACTED]", sanitized)
+    return sanitized
+
 
 _STANDARD_RECORD_ATTRS = frozenset(
     {
@@ -46,9 +58,19 @@ _SENSITIVE_EXTRA_KEYS = frozenset(
         "password",
         "passwd",
         "secret",
+        "secret_key",
+        "access_key",
         "api_key",
         "apikey",
         "token",
+        "hf_token",
+        "gemini_api_key",
+        "openai_api_key",
+        "groq_api_key",
+        "qdrant_api_key",
+        "neo4j_password",
+        "s3_access_key",
+        "s3_secret_key",
         "access_token",
         "refresh_token",
         "authorization",

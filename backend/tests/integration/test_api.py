@@ -109,6 +109,7 @@ def test_docs_disabled_in_production() -> None:
         DEBUG=False,
         DATABASE_URL="sqlite+pysqlite:///:memory:",
         CORS_ORIGINS=["https://nexusai.example"],
+        JWT_SECRET_KEY="prod-test-only-secret-key-with-32-plus-bytes",
     )
     prod_app = create_app(prod_settings)
     with TestClient(prod_app) as prod_client:
