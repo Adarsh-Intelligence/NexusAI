@@ -191,6 +191,16 @@ Verifies that the application and PostgreSQL database connection are ready.
 - `GET /api/v1/users/me`, `PATCH /api/v1/users/me`, `POST /api/v1/users/me/change-password`, `POST /api/v1/users/me/deactivate`, `DELETE /api/v1/users/me`
 - `GET /api/v1/users` — Admin-only paginated user list (RBAC)
 
+### Phase 3: AI Provider Layer (`/api/v1/providers`)
+
+- `GET /api/v1/providers/status` — Authenticated inspection of configured AI providers and 12 task-routing assignments (never exposes API keys)
+
+### Phase 4: Chat & Conversations (`/api/v1/conversations`)
+
+- `POST /api/v1/conversations`, `GET /api/v1/conversations` — Create and list user-owned conversations
+- `GET /api/v1/conversations/{id}`, `DELETE /api/v1/conversations/{id}` — Retrieve history or delete owned conversation
+- `POST /api/v1/conversations/{id}/messages` — Send a message and receive AI response (JSON or `stream: true` SSE)
+
 ## Migration Commands (Alembic)
 
 From `NexusAI/backend`:

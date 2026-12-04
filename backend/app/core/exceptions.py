@@ -124,6 +124,30 @@ class RateLimitExceededError(AppException):
         )
 
 
+class ProviderNotConfiguredError(AppException):
+    """Raised when an AI provider is invoked without a configured API key."""
+
+    def __init__(self, provider: str) -> None:
+        super().__init__(
+            message=f"AI provider '{provider}' is not configured. Please set its API key.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="PROVIDER_NOT_CONFIGURED",
+        )
+
+
+class ProviderExecutionError(AppException):
+    """Raised when an AI provider call fails after configured retries."""
+
+    def __init__(
+        self,
+        message: str = "AI provider request failed.",
+        *,
+        status_code: int = status.HTTP_502_BAD_GATEWAY,
+        code: str = "PROVIDER_ERROR",
+    ) -> None:
+        super().__init__(message=message, status_code=status_code, code=code)
+
+
 def _resolve_request_id(request: Request) -> str | None:
     """Read request_id from request state or logging context."""
     state_id = getattr(request.state, "request_id", None)

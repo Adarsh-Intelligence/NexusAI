@@ -162,10 +162,10 @@ class Settings(BaseSettings):
 
     # AI Provider: Google Gemini
     GEMINI_API_KEY: SecretStr | None = Field(default=None)
-    GEMINI_FAST_MODEL: str = Field(default="gemini-2.5-flash", min_length=1)
-    GEMINI_REASONING_MODEL: str = Field(default="gemini-2.5-pro", min_length=1)
-    GEMINI_RESEARCH_MODEL: str = Field(default="gemini-2.5-pro", min_length=1)
-    GEMINI_SUMMARY_MODEL: str = Field(default="gemini-2.5-flash", min_length=1)
+    GEMINI_FAST_MODEL: str = Field(default="gemini-flash-latest", min_length=1)
+    GEMINI_REASONING_MODEL: str = Field(default="gemini-pro-latest", min_length=1)
+    GEMINI_RESEARCH_MODEL: str = Field(default="gemini-pro-latest", min_length=1)
+    GEMINI_SUMMARY_MODEL: str = Field(default="gemini-flash-latest", min_length=1)
 
     # AI Provider: OpenAI
     OPENAI_API_KEY: SecretStr | None = Field(default=None)
@@ -178,8 +178,8 @@ class Settings(BaseSettings):
 
     # AI Provider: Groq
     GROQ_API_KEY: SecretStr | None = Field(default=None)
-    GROQ_FAST_MODEL: str = Field(default="llama-3.1-8b-instant", min_length=1)
-    GROQ_CLASSIFICATION_MODEL: str = Field(default="llama-3.1-8b-instant", min_length=1)
+    GROQ_FAST_MODEL: str = Field(default="openai/gpt-oss-20b", min_length=1)
+    GROQ_CLASSIFICATION_MODEL: str = Field(default="openai/gpt-oss-20b", min_length=1)
 
     # AI Provider: Hugging Face
     HF_TOKEN: SecretStr | None = Field(default=None)
@@ -214,6 +214,11 @@ class Settings(BaseSettings):
     MEMORY_EXTRACTION_MODEL: str | None = Field(default=None)
     GRAPH_EXTRACTION_MODEL: str | None = Field(default=None)
     CODE_ANALYSIS_MODEL: str | None = Field(default=None)
+
+    # AI Provider Runtime Policies
+    AI_REQUEST_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0.0, le=300.0)
+    AI_MAX_RETRIES: int = Field(default=2, ge=0, le=10)
+    AI_RETRY_BACKOFF_SECONDS: float = Field(default=0.5, ge=0.0, le=30.0)
 
     # Infrastructure Placeholders (for future phases)
     REDIS_URL: str | None = Field(default=None)

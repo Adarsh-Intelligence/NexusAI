@@ -63,7 +63,8 @@ dmypy.json
 .DS_Store
 Thumbs.db
 
-# Local databases / logs
+# Local databases / logs / uploads
 *.db
 *.sqlite3
 *.log
+backend/uploads/
