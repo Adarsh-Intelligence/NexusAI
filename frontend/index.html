@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
+  <meta name="nexus-api-base" content="">
   <title>NexusAI by Adarsh</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1089,7 +1090,8 @@
       }
 
       /* Live FastAPI Backend Integration */
-      var API_BASE = location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+      var metaApiBase = (document.querySelector('meta[name="nexus-api-base"]') || {}).content || '';
+      var API_BASE = metaApiBase || localStorage.getItem('nexusai_api_base') || (location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '');
       var meBtn = $('me-btn'), meAv = $('me-av'), meName = $('me-name'), meSub = $('me-sub');
       var authModal = $('auth-modal'), authForm = $('auth-form'), authTitle = $('auth-title'), authSub = $('auth-sub');
       var authErr = $('auth-err'), regFields = $('reg-fields'), authUsername = $('auth-username');

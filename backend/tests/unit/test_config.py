@@ -38,6 +38,14 @@ def test_settings_rejects_invalid_database_url() -> None:
         Settings(_env_file=None, DATABASE_URL="not-a-valid-url")
 
 
+def test_settings_normalizes_render_postgres_urls() -> None:
+    """Render-style postgres:// and postgresql:// URLs normalize to postgresql+psycopg://."""
+    s1 = Settings(_env_file=None, DATABASE_URL="postgres://user:pass@host:5432/db")
+    s2 = Settings(_env_file=None, DATABASE_URL="postgresql://user:pass@host:5432/db")
+    assert s1.DATABASE_URL == "postgresql+psycopg://user:pass@host:5432/db"
+    assert s2.DATABASE_URL == "postgresql+psycopg://user:pass@host:5432/db"
+
+
 def test_settings_rejects_invalid_app_env() -> None:
     """Invalid APP_ENV value fails validation."""
     with pytest.raises(ValidationError):

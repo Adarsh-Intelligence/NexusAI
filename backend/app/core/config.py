@@ -246,10 +246,14 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def validate_database_url(cls, value: str) -> str:
-        """Validate that DATABASE_URL is a non-empty database connection URI."""
+        """Validate and normalize DATABASE_URL for SQLAlchemy + psycopg3."""
         cleaned = value.strip()
         if "://" not in cleaned:
             raise ValueError("DATABASE_URL must be a valid SQLAlchemy connection URI")
+        if cleaned.startswith("postgres://"):
+            cleaned = "postgresql+psycopg://" + cleaned[len("postgres://") :]
+        elif cleaned.startswith("postgresql://"):
+            cleaned = "postgresql+psycopg://" + cleaned[len("postgresql://") :]
         return cleaned
 
     @field_validator("LOG_LEVEL", mode="before")
