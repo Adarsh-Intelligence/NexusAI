@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://nexusai-backend.up.railway.app/api/:path*"
+      "destination": "https://nexusai-backend.onrender.com/api/:path*"
     },
     {
       "source": "/docs",
-      "destination": "https://nexusai-backend.up.railway.app/docs"
+      "destination": "https://nexusai-backend.onrender.com/docs"
     },
     {
       "source": "/openapi.json",
-      "destination": "https://nexusai-backend.up.railway.app/openapi.json"
+      "destination": "https://nexusai-backend.onrender.com/openapi.json"
     }
   ]
 }
