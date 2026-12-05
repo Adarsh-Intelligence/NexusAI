@@ -46,6 +46,16 @@ def test_settings_normalizes_render_postgres_urls() -> None:
     assert s2.DATABASE_URL == "postgresql+psycopg://user:pass@host:5432/db"
 
 
+def test_cors_origins_env_accepts_plain_and_comma_separated_strings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CORS_ORIGINS env var accepts plain URLs without failing JSON pre-decoding."""
+    monkeypatch.setenv("DATABASE_URL", "sqlite+pysqlite:///:memory:")
+    monkeypatch.setenv("CORS_ORIGINS", "https://nexusai-frontend-teal.vercel.app")
+    settings = Settings(_env_file=None)
+    assert settings.CORS_ORIGINS == ["https://nexusai-frontend-teal.vercel.app"]
+
+
 def test_settings_rejects_invalid_app_env() -> None:
     """Invalid APP_ENV value fails validation."""
     with pytest.raises(ValidationError):
