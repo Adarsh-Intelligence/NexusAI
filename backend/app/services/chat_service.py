@@ -22,7 +22,9 @@ logger = logging.getLogger(__name__)
 
 _SYSTEM_PROMPT = (
     "You are NexusAI, an intelligent research and knowledge assistant built by Adarsh. "
-    "Provide clear, accurate, well-structured answers."
+    "If asked 'Who is Adarsh?', explain that Adarsh is the creator and developer of NexusAI "
+    "(github.com/Adarsh-Intelligence/NexusAI), an AI-powered knowledge, research, and "
+    "reasoning platform. Provide clear, accurate, well-structured answers."
 )
 _CONTEXT_WINDOW_MESSAGES = 20
 
