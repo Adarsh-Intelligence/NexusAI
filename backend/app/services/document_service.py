@@ -119,6 +119,13 @@ class DocumentService:
         """List documents owned by user_id."""
         return self._repo.list_documents(user_id=user_id, limit=limit, offset=offset)
 
+    def get_document(self, document_id: uuid.UUID, *, user_id: uuid.UUID) -> Document:
+        """Fetch an owned document by ID."""
+        doc = self._repo.get_owned_document(document_id, user_id=user_id)
+        if doc is None:
+            raise NotFoundError("Document not found.")
+        return doc
+
     def delete_document(self, document_id: uuid.UUID, *, user_id: uuid.UUID) -> None:
         """Delete an owned document and remove its file from disk."""
         doc = self._repo.get_owned_document(document_id, user_id=user_id)

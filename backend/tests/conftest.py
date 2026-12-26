@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.core.rate_limit import auth_rate_limiter
+from app.core.rate_limit import auth_rate_limiter, chat_rate_limiter
 from app.db.base import Base
 from app.main import create_app
 
@@ -21,8 +21,10 @@ from app.main import create_app
 def reset_rate_limiter() -> Iterator[None]:
     """Reset in-memory rate limiter state before and after every test."""
     auth_rate_limiter.reset()
+    chat_rate_limiter.reset()
     yield
     auth_rate_limiter.reset()
+    chat_rate_limiter.reset()
 
 
 @pytest.fixture

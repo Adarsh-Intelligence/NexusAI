@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.ai.router import TaskRouter
-from app.api.v1.dependencies import get_app_settings, get_current_user, get_db
+from app.api.v1.dependencies import get_app_settings, get_current_user, get_db, rate_limit_chat
 from app.core.config import Settings
 from app.models.user import User
 from app.schemas.auth import MessageResponse as StatusMessageResponse
@@ -20,6 +20,7 @@ from app.schemas.conversation import (
     ConversationDetailResponse,
     ConversationListResponse,
     ConversationResponse,
+    ConversationUpdateRequest,
     MessageResponse,
     SendMessageRequest,
 )
@@ -69,12 +70,14 @@ def list_conversations(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     task_router: Annotated[TaskRouter, Depends(get_task_router)],
+    q: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ConversationListResponse:
     """List paginated conversations owned by the current user."""
     items, total = ChatService(db, task_router).list_conversations(
         user_id=current_user.id,
+        query=q,
         limit=limit,
         offset=offset,
     )
@@ -84,6 +87,28 @@ def list_conversations(
         limit=limit,
         offset=offset,
     )
+
+
+@router.patch(
+    "/{conversation_id}",
+    response_model=ConversationResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Rename a conversation",
+)
+def rename_conversation(
+    conversation_id: uuid.UUID,
+    payload: ConversationUpdateRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    task_router: Annotated[TaskRouter, Depends(get_task_router)],
+) -> ConversationResponse:
+    """Rename a conversation owned by the current user."""
+    conv = ChatService(db, task_router).rename_conversation(
+        conversation_id,
+        user_id=current_user.id,
+        title=payload.title,
+    )
+    return ConversationResponse.model_validate(conv)
 
 
 @router.get(
@@ -136,6 +161,7 @@ def delete_conversation(
     "/{conversation_id}/messages",
     response_model=ChatTurnResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit_chat)],
     summary="Send a message and receive AI response (JSON or SSE stream)",
 )
 async def send_message(
@@ -153,6 +179,7 @@ async def send_message(
                 conversation_id=conversation_id,
                 user_id=current_user.id,
                 content=payload.content,
+                attachment_ids=payload.attachment_ids,
             ),
             media_type="text/event-stream",
         )

@@ -37,6 +37,19 @@ def raise_for_provider_status(response: httpx.Response, provider: AIProvider) ->
     )
 
 
+def _format_openai_messages(messages: Sequence[AIMessage]) -> list[dict[str, Any]]:
+    formatted: list[dict[str, Any]] = []
+    for m in messages:
+        if m.image_data_urls and m.role == "user":
+            content_parts: list[dict[str, Any]] = [{"type": "text", "text": m.content}]
+            for url in m.image_data_urls:
+                content_parts.append({"type": "image_url", "image_url": {"url": url}})
+            formatted.append({"role": m.role, "content": content_parts})
+        else:
+            formatted.append({"role": m.role, "content": m.content})
+    return formatted
+
+
 async def post_openai_compatible_chat(
     *,
     provider: AIProvider,
@@ -52,7 +65,7 @@ async def post_openai_compatible_chat(
     """Execute a non-streaming OpenAI-compatible chat completion request."""
     payload: dict[str, Any] = {
         "model": model,
-        "messages": [{"role": m.role, "content": m.content} for m in messages],
+        "messages": _format_openai_messages(messages),
         "temperature": temperature,
     }
     if max_tokens is not None:
@@ -111,7 +124,7 @@ async def stream_openai_compatible_chat(
     """Stream SSE chunks from an OpenAI-compatible chat completions endpoint."""
     payload: dict[str, Any] = {
         "model": model,
-        "messages": [{"role": m.role, "content": m.content} for m in messages],
+        "messages": _format_openai_messages(messages),
         "temperature": temperature,
         "stream": True,
     }

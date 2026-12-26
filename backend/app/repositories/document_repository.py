@@ -7,7 +7,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.document import Document
+from app.models.document import Document, DocumentChunk
 
 
 class DocumentRepository:
@@ -91,3 +91,41 @@ class DocumentRepository:
         """Delete a document record."""
         self._db.delete(document)
         self._db.flush()
+
+    def add_chunks(
+        self,
+        *,
+        document_id: uuid.UUID,
+        user_id: uuid.UUID,
+        chunks: list[tuple[int, str, str]],
+    ) -> list[DocumentChunk]:
+        """Persist chunk text and serialized embeddings for a document."""
+        records = [
+            DocumentChunk(
+                document_id=document_id,
+                user_id=user_id,
+                chunk_index=idx,
+                content=content,
+                embedding_json=emb_json,
+            )
+            for idx, content, emb_json in chunks
+        ]
+        self._db.add_all(records)
+        self._db.flush()
+        return records
+
+    def list_user_chunks(
+        self,
+        *,
+        user_id: uuid.UUID,
+        document_ids: list[uuid.UUID] | None = None,
+    ) -> list[tuple[DocumentChunk, str]]:
+        """Fetch all chunks owned by user_id along with their source filename."""
+        stmt = (
+            select(DocumentChunk, Document.filename)
+            .join(Document, DocumentChunk.document_id == Document.id)
+            .where(DocumentChunk.user_id == user_id)
+        )
+        if document_ids:
+            stmt = stmt.where(DocumentChunk.document_id.in_(document_ids))
+        return list(self._db.execute(stmt).all())  # type: ignore[arg-type]

@@ -35,3 +35,4 @@ class InMemoryRateLimiter:
 
 
 auth_rate_limiter = InMemoryRateLimiter()
+chat_rate_limiter = InMemoryRateLimiter()

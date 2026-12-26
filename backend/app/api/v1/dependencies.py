@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.exceptions import AuthenticationError, AuthorizationError
-from app.core.rate_limit import auth_rate_limiter
+from app.core.rate_limit import auth_rate_limiter, chat_rate_limiter
 from app.core.security import decode_jwt_token, ensure_utc
 from app.db.session import get_db
 from app.models.user import User, UserRole, utc_now
@@ -27,6 +27,7 @@ __all__ = [
     "get_db",
     "get_db_engine",
     "rate_limit_auth",
+    "rate_limit_chat",
     "require_admin",
     "require_roles",
 ]
@@ -123,3 +124,15 @@ def require_roles(*allowed_roles: UserRole) -> Callable[[User], User]:
 
 
 require_admin = require_roles(UserRole.ADMIN)
+
+
+def rate_limit_chat(
+    current_user: Annotated[User, Depends(get_current_user)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> None:
+    """Enforce per-user sliding-window rate limiting on chat message endpoints."""
+    chat_rate_limiter.check(
+        f"chat:{current_user.id}",
+        max_attempts=settings.CHAT_RATE_LIMIT_MAX_MESSAGES,
+        window_seconds=settings.CHAT_RATE_LIMIT_WINDOW_SECONDS,
+    )

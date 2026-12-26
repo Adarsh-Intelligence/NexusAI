@@ -92,6 +92,32 @@ def test_conversation_multi_turn_and_user_isolation(
     assert listed.status_code == 200
     assert listed.json()["total"] == 1
 
+    # Alice can rename and search her conversation; Bob cannot rename it
+    renamed = client.patch(
+        f"/api/v1/conversations/{conv_id}",
+        headers=alice_headers,
+        json={"title": "Quantum Research"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["title"] == "Quantum Research"
+
+    assert (
+        client.patch(
+            f"/api/v1/conversations/{conv_id}",
+            headers=bob_headers,
+            json={"title": "Bob Hijack"},
+        ).status_code
+        == 404
+    )
+
+    found = client.get("/api/v1/conversations?q=Quantum", headers=alice_headers)
+    assert found.status_code == 200
+    assert found.json()["total"] == 1
+
+    not_found = client.get("/api/v1/conversations?q=Nonexistent", headers=alice_headers)
+    assert not_found.status_code == 200
+    assert not_found.json()["total"] == 0
+
     deleted = client.delete(f"/api/v1/conversations/{conv_id}", headers=alice_headers)
     assert deleted.status_code == 200
     assert client.get(f"/api/v1/conversations/{conv_id}", headers=alice_headers).status_code == 404

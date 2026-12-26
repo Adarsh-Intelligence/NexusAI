@@ -157,6 +157,8 @@ class Settings(BaseSettings):
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=1, le=1440)
     AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=1, le=1000)
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+    CHAT_RATE_LIMIT_MAX_MESSAGES: int = Field(default=20, ge=1, le=1000)
+    CHAT_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
     AUTH_MAX_FAILED_LOGINS: int = Field(default=5, ge=1, le=100)
     AUTH_LOCKOUT_MINUTES: int = Field(default=15, ge=1, le=1440)
 
@@ -183,7 +185,10 @@ class Settings(BaseSettings):
 
     # AI Provider: Hugging Face
     HF_TOKEN: SecretStr | None = Field(default=None)
-    HF_EMBEDDING_MODEL: str = Field(default="BAAI/bge-large-en-v1.5", min_length=1)
+    HF_EMBEDDING_MODEL: str = Field(
+        default="intfloat/multilingual-e5-base",
+        min_length=1,
+    )
     HF_RERANKER_MODEL: str = Field(default="BAAI/bge-reranker-large", min_length=1)
     HF_CLASSIFICATION_MODEL: str | None = Field(default=None)
 

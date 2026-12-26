@@ -18,11 +18,28 @@
       --muted: #a3a3a3;
       --line: rgba(255, 255, 255, .14);
       --blue: #fff;
+      --blue-ink: #000;
       --user: rgba(255, 255, 255, .1);
+      --code-bg: #0d0d0d;
+      --chip-bg: rgba(255, 255, 255, .04);
       box-sizing: border-box;
       color-scheme: dark;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --side: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, .14);
+      --blue: #0f172a;
+      --blue-ink: #fff;
+      --user: #e2e8f0;
+      --code-bg: #1e293b;
+      --chip-bg: rgba(15, 23, 42, .04);
+      color-scheme: light;
     }
 
     html {
@@ -634,6 +651,103 @@
       color: var(--muted)
     }
 
+    .search-chats {
+      width: 100%;
+      margin: 10px 0 4px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--chip-bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 10px;
+    }
+
+    .item-row .item {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+    }
+
+    .item-act {
+      background: none;
+      border: 0;
+      color: var(--muted);
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      opacity: .75;
+    }
+
+    .item-act:hover {
+      opacity: 1;
+      background: var(--chip-bg);
+      color: var(--ink);
+    }
+
+    .theme-btn {
+      margin-left: auto;
+      background: var(--chip-bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .regen-btn {
+      margin-top: 8px;
+      background: var(--chip-bg);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+    }
+
+    .regen-btn:hover {
+      color: var(--ink);
+    }
+
+    .send {
+      color: var(--blue-ink);
+    }
+
+    .newchat {
+      color: var(--blue-ink);
+    }
+
+    [data-theme="light"] .composer {
+      background: #fff;
+      border-color: var(--line);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, .06);
+    }
+
+    [data-theme="light"] textarea {
+      color: var(--ink);
+    }
+
+    [data-theme="light"] .attach-btn {
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    [data-theme="light"] .txt h1,
+    [data-theme="light"] .txt h2,
+    [data-theme="light"] .txt h3,
+    [data-theme="light"] .txt h4,
+    [data-theme="light"] .txt th {
+      color: var(--ink);
+    }
+
     .scrim {
       display: none
     }
@@ -808,6 +922,7 @@
         </svg>New chat
       </button>
       <div class="label">Recent</div>
+      <input class="search-chats" id="search-chats" type="search" placeholder="Search chats..." aria-label="Search chats">
       <div class="list" id="list"></div>
       <div class="me" id="me-btn" role="button" tabindex="0" title="Click to Sign In / Sign Out" style="cursor:pointer">
         <div class="av" id="me-av">A</div>
@@ -824,6 +939,7 @@
             <path d="M3 5h14M3 10h14M3 15h14" />
           </svg></button>
         <span id="title">New chat</span>
+        <button class="theme-btn" id="theme-btn" type="button" title="Toggle light/dark theme">☀ Light</button>
       </div>
       <div class="scroll" id="scroll">
         <div class="col" id="col"></div>
@@ -1097,9 +1213,26 @@
       var authErr = $('auth-err'), regFields = $('reg-fields'), authUsername = $('auth-username');
       var authEmail = $('auth-email'), authEmailLabel = $('auth-email-label'), authPassword = $('auth-password');
       var authSubmit = $('auth-submit'), authCancel = $('auth-cancel'), authSwitchText = $('auth-switch-text'), authSwitchLink = $('auth-switch-link');
-      var isRegisterMode = false, pendingText = null;
+      var isRegisterMode = false, pendingText = null, activeAbort = null;
       var attachBtn = $('attach-btn'), fileInput = $('file-input'), attachBar = $('attach-bar');
+      var searchChats = $('search-chats'), themeBtn = $('theme-btn');
       var pendingFiles = [];
+
+      function applyTheme(theme) {
+        if (theme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+          themeBtn.textContent = '☾ Dark';
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+          themeBtn.textContent = '☀ Light';
+        }
+        localStorage.setItem('nexusai_theme', theme);
+      }
+      applyTheme(localStorage.getItem('nexusai_theme') || 'dark');
+      themeBtn.addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        applyTheme(next);
+      });
 
       function renderAttachments() {
         attachBar.textContent = '';
@@ -1200,9 +1333,10 @@
         authModal.classList.add('open');
       }
       function closeAuthModal() { authModal.classList.remove('open'); }
-      function loadConversations() {
+      function loadConversations(query) {
         if (!getToken()) return Promise.resolve();
-        return authedFetch(API_BASE + '/api/v1/conversations?limit=50')
+        var url = API_BASE + '/api/v1/conversations?limit=50' + (query ? ('&q=' + encodeURIComponent(query)) : '');
+        return authedFetch(url)
           .then(function (r) { return r.ok ? r.json() : { items: [] }; })
           .then(function (data) {
             chats = (data.items || []).slice().reverse().map(function (c) {
@@ -1210,6 +1344,32 @@
             });
             renderList();
           }).catch(function () { });
+      }
+      searchChats.addEventListener('input', function () {
+        loadConversations(searchChats.value.trim());
+      });
+      function renameChat(c) {
+        var nextTitle = prompt('Rename conversation:', c.title || '');
+        if (!nextTitle || !nextTitle.trim()) return;
+        authedFetch(API_BASE + '/api/v1/conversations/' + c.id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: nextTitle.trim() })
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (updated) {
+          if (updated) {
+            c.title = updated.title;
+            if (cur === c) title.textContent = updated.title;
+            renderList();
+          }
+        });
+      }
+      function deleteChat(c) {
+        authedFetch(API_BASE + '/api/v1/conversations/' + c.id, { method: 'DELETE' }).then(function (r) {
+          if (r.ok) {
+            chats = chats.filter(function (x) { return x !== c; });
+            if (cur === c) { cur = null; render(); } else { renderList(); }
+          }
+        });
       }
       function openChat(chat) {
         cur = chat;
@@ -1233,8 +1393,19 @@
       renderList = function () {
         list.textContent = '';
         chats.slice().reverse().forEach(function (c) {
+          var row = el('div', 'item-row');
           var b = el('button', 'item' + (c === cur ? ' on' : ''), c.title); b.type = 'button';
-          b.onclick = function () { openChat(c) }; list.appendChild(b);
+          b.onclick = function () { openChat(c) };
+          row.appendChild(b);
+          if (c.id) {
+            var ren = el('button', 'item-act', '✎'); ren.type = 'button'; ren.title = 'Rename';
+            ren.onclick = function (e) { e.stopPropagation(); renameChat(c); };
+            var del = el('button', 'item-act', '×'); del.type = 'button'; del.title = 'Delete';
+            del.onclick = function (e) { e.stopPropagation(); deleteChat(c); };
+            row.appendChild(ren);
+            row.appendChild(del);
+          }
+          list.appendChild(row);
         });
       };
 
@@ -1303,7 +1474,31 @@
         }));
       }
 
-      function getReply(chat, userText, attachmentIds) {
+      var sendArrowSvg = send.innerHTML;
+      var stopSvg = '<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2"/></svg>';
+
+      function setStreamingButton(streaming) {
+        if (streaming) {
+          send.disabled = false;
+          send.innerHTML = stopSvg;
+          send.setAttribute('aria-label', 'Stop generating');
+        } else {
+          send.innerHTML = sendArrowSvg;
+          send.setAttribute('aria-label', 'Send message');
+          sync();
+        }
+      }
+
+      function attachRegenButton(container, lastPrompt) {
+        document.querySelectorAll('.regen-btn').forEach(function (elBtn) { elBtn.remove(); });
+        if (!lastPrompt) return;
+        var rb = el('button', 'regen-btn', '↻ Regenerate');
+        rb.type = 'button';
+        rb.onclick = function () { if (!busy) submit(lastPrompt); };
+        container.appendChild(rb);
+      }
+
+      function streamReply(chat, userText, attachmentIds, onChunk) {
         var ensureConv = chat.id
           ? Promise.resolve(chat.id)
           : authedFetch(API_BASE + '/api/v1/conversations', {
@@ -1318,15 +1513,39 @@
             });
           });
         return ensureConv.then(function (convId) {
+          activeAbort = new AbortController();
           return authedFetch(API_BASE + '/api/v1/conversations/' + convId + '/messages', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content: userText, stream: false, attachment_ids: attachmentIds || [] })
+            signal: activeAbort.signal,
+            body: JSON.stringify({ content: userText, stream: true, attachment_ids: attachmentIds || [] })
           }).then(function (r) {
-            return r.json().then(function (data) {
-              if (!r.ok) throw new Error((data.error && data.error.message) || 'AI request failed');
-              return data.assistant_message.content;
-            });
+            if (!r.ok) {
+              return r.json().then(function (data) {
+                throw new Error((data.error && data.error.message) || 'AI request failed');
+              });
+            }
+            var reader = r.body.getReader();
+            var decoder = new TextDecoder();
+            var buffer = '', full = '';
+            function pump() {
+              return reader.read().then(function (res) {
+                if (res.done) return full;
+                buffer += decoder.decode(res.value, { stream: true });
+                var lines = buffer.split('\n');
+                buffer = lines.pop() || '';
+                lines.forEach(function (line) {
+                  if (line.indexOf('data:') === 0) {
+                    try {
+                      var obj = JSON.parse(line.slice(5).trim());
+                      if (obj.delta) { full += obj.delta; onChunk(full); }
+                    } catch (_e) { }
+                  }
+                });
+                return pump();
+              });
+            }
+            return pump();
           });
         });
       }
@@ -1347,36 +1566,39 @@
         title.textContent = cur.title;
         addMsg('user', displayUserText);
         renderList();
-        busy = true; send.disabled = true;
+        busy = true; setStreamingButton(true);
         var wait = addMsg('bot', ''); var holder = wait.querySelector('.txt');
         var d = el('span', 'dots'); d.innerHTML = '<i></i><i></i><i></i>'; holder.appendChild(d);
-        var chat = cur;
+        var chat = cur, partialText = '';
         uploadPendingFiles().then(function (attachmentIds) {
           pendingFiles = [];
           renderAttachments();
-          return getReply(chat, text, attachmentIds);
+          return streamReply(chat, text, attachmentIds, function (partial) {
+            partialText = partial;
+            holder.classList.add('plain');
+            holder.textContent = partial;
+            scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'auto' });
+          });
         }).then(function (reply) {
-          holder.textContent = ''; holder.classList.add('plain'); chat.msgs.push({ role: 'bot', text: reply });
-          var parts = reply.match(/\S+\s*/g) || [reply], i = 0, caret = el('span', 'caret');
-          holder.appendChild(caret);
-          function near() { return scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 140 }
-          function step() {
-            if (i >= parts.length) {
-              caret.remove();
-              renderMarkdownInto(holder, reply);
-              if (near()) scroll.scrollTo({ top: scroll.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-              busy = false; sync(); return;
-            }
-            var p = parts[i++], s = el('span', 'w', p);
-            holder.insertBefore(s, caret);
-            if (near()) scroll.scrollTo({ top: scroll.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-            var delay = /[.!?]\s*$/.test(p) ? 90 : /[,:;]\s*$/.test(p) ? 50 : 14 + Math.random() * 14;
-            setTimeout(step, reduce ? 0 : delay);
-          }
-          step();
+          var finalReply = reply || partialText;
+          chat.msgs.push({ role: 'bot', text: finalReply });
+          renderMarkdownInto(holder, finalReply);
+          attachRegenButton(wait.children[1], text);
+          scroll.scrollTo({ top: scroll.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+          busy = false; activeAbort = null; setStreamingButton(false);
         }).catch(function (err) {
+          busy = false; activeAbort = null; setStreamingButton(false);
+          if (err && err.name === 'AbortError') {
+            if (partialText) {
+              chat.msgs.push({ role: 'bot', text: partialText });
+              renderMarkdownInto(holder, partialText);
+            } else {
+              holder.textContent = '(Stopped)';
+            }
+            attachRegenButton(wait.children[1], text);
+            return;
+          }
           holder.textContent = 'Error: ' + (err.message || 'Could not reach NexusAI backend');
-          busy = false; sync();
           if (err.message === 'Session expired' || err.message === 'Not signed in') {
             clearSession(); pendingText = text; openAuthModal(false);
           }
@@ -1390,7 +1612,10 @@
       function sync() { send.disabled = busy || (!q.value.trim() && !pendingFiles.length) }
       q.addEventListener('input', resize);
       q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit() } });
-      send.addEventListener('click', function () { submit() });
+      send.addEventListener('click', function () {
+        if (busy && activeAbort) { activeAbort.abort(); return; }
+        submit();
+      });
       $('new').addEventListener('click', function () { if (busy) return; cur = null; app.classList.remove('open'); render(); q.focus() });
       $('burger').addEventListener('click', function () { app.classList.add('open') });
       $('scrim').addEventListener('click', function () { app.classList.remove('open') });

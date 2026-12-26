@@ -83,10 +83,14 @@ def test_upload_document_image_and_attach_to_chat(
     assert "notes.txt" in chat_resp.json()["user_message"]["content"]
     assert chat_resp.json()["assistant_message"]["content"] == "Analyzed attachment"
 
-    # Bob cannot delete Alice's document
+    # Bob cannot view or delete Alice's document
+    assert client.get(f"/api/v1/documents/{doc_data['id']}", headers=bob_h).status_code == 404
     assert client.delete(f"/api/v1/documents/{doc_data['id']}", headers=bob_h).status_code == 404
 
-    # Alice can list and delete her document
+    # Alice can inspect status, list, and delete her document
+    status_resp = client.get(f"/api/v1/documents/{doc_data['id']}", headers=alice_h)
+    assert status_resp.status_code == 200
+    assert status_resp.json()["status"] == "ready"
     listed = client.get("/api/v1/documents", headers=alice_h)
     assert listed.status_code == 200
     assert listed.json()["total"] == 2

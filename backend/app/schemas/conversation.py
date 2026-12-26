@@ -15,6 +15,12 @@ class ConversationCreateRequest(BaseModel):
     title: str = Field(default="New Conversation", min_length=1, max_length=200)
 
 
+class ConversationUpdateRequest(BaseModel):
+    """Rename conversation payload."""
+
+    title: str = Field(..., min_length=1, max_length=200)
+
+
 class ConversationResponse(BaseModel):
     """Summary representation of a conversation."""
 

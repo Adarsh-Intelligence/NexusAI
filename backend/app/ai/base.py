@@ -16,6 +16,7 @@ class AIMessage(BaseModel):
 
     role: Literal["system", "user", "assistant"]
     content: str = Field(..., min_length=1)
+    image_data_urls: list[str] = Field(default_factory=list)
 
 
 class LLMUsage(BaseModel):

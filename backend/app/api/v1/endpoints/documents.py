@@ -5,15 +5,18 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.api.v1.dependencies import get_current_user, get_db
+from app.ai.router import TaskRouter
+from app.api.v1.dependencies import get_app_settings, get_current_user, get_db
+from app.core.config import Settings
 from app.models.document import Document
 from app.models.user import User
 from app.schemas.auth import MessageResponse
 from app.schemas.document import DocumentListResponse, DocumentResponse
 from app.services.document_service import DocumentService
+from app.services.rag_service import RagService
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -43,12 +46,18 @@ def _to_response(doc: Document) -> DocumentResponse:
     summary="Upload a document or image attachment",
 )
 async def upload_document(
+    request: Request,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
     file: Annotated[UploadFile, File(...)],
 ) -> DocumentResponse:
-    """Upload a PDF, DOCX, TXT, MD, CSV, JSON, or image file for the current user."""
+    """Upload a PDF, DOCX, TXT, MD, CSV, JSON, or image file and index chunks for RAG."""
     doc = await DocumentService(db).upload_file(user_id=current_user.id, file=file)
+    task_router: TaskRouter = getattr(request.app.state, "task_router", None) or TaskRouter(
+        settings
+    )
+    await RagService(db, task_router).index_document(doc)
     return _to_response(doc)
 
 
@@ -76,6 +85,22 @@ def list_documents(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get(
+    "/{document_id}",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get uploaded document status and metadata",
+)
+def get_document(
+    document_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> DocumentResponse:
+    """Fetch status and metadata for an uploaded document owned by the current user."""
+    doc = DocumentService(db).get_document(document_id, user_id=current_user.id)
+    return _to_response(doc)
 
 
 @router.delete(

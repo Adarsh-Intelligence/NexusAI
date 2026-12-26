@@ -62,7 +62,13 @@ class GeminiProvider(LLMProvider):
                 system_parts.append(msg.content)
             else:
                 role = "model" if msg.role == "assistant" else "user"
-                contents.append({"role": role, "parts": [{"text": msg.content}]})
+                parts: list[dict[str, Any]] = [{"text": msg.content}]
+                for data_url in msg.image_data_urls:
+                    if data_url.startswith("data:") and ";base64," in data_url:
+                        header, b64_data = data_url.split(";base64,", 1)
+                        mime_type = header[5:] or "image/png"
+                        parts.append({"inline_data": {"mime_type": mime_type, "data": b64_data}})
+                contents.append({"role": role, "parts": parts})
 
         generation_config: dict[str, Any] = {"temperature": temperature}
         if max_tokens is not None:

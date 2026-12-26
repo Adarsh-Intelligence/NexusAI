@@ -44,24 +44,34 @@ class ConversationRepository:
         self,
         *,
         user_id: uuid.UUID,
+        query: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Conversation], int]:
-        """Return paginated conversations owned by user_id."""
-        total_stmt = (
-            select(func.count()).select_from(Conversation).where(Conversation.user_id == user_id)
-        )
+        """Return paginated conversations owned by user_id, optionally filtered by title."""
+        filters = [Conversation.user_id == user_id]
+        if query and query.strip():
+            filters.append(Conversation.title.ilike(f"%{query.strip()}%"))
+
+        total_stmt = select(func.count()).select_from(Conversation).where(*filters)
         total = int(self._db.scalar(total_stmt) or 0)
 
         items_stmt = (
             select(Conversation)
-            .where(Conversation.user_id == user_id)
+            .where(*filters)
             .order_by(Conversation.updated_at.desc())
             .limit(limit)
             .offset(offset)
         )
         items = list(self._db.scalars(items_stmt).all())
         return items, total
+
+    def rename_conversation(self, conversation: Conversation, *, title: str) -> Conversation:
+        """Update conversation title and timestamp."""
+        conversation.title = title.strip()
+        conversation.updated_at = utc_now()
+        self._db.flush()
+        return conversation
 
     def delete_conversation(self, conversation: Conversation) -> None:
         """Delete a conversation and cascade-delete its messages."""
